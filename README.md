@@ -10,8 +10,8 @@
   </p>
 
   <p>
-    <strong>Discover public repositories and developers, save your favourite projects,
-    follow developers and connect your GitHub account — all in one place.</strong>
+    <strong>Discover public repositories and developers, save your favourite projects and
+    follow other developers — all in one place.</strong>
   </p>
 
 <p>
@@ -48,11 +48,10 @@
     <a href="#roadmap">Roadmap</a>
   </p>
 
-</div>
 
-> [!IMPORTANT]
-> Clonvix is currently in active development. 
-> Features, functionality and the overall application are subject to change as development continues.
+  <h1>Screenshots</h1>
+
+</div>
 
   <br>
 
@@ -94,6 +93,9 @@
 - Saved repositories, allowing users to build and manage their own repository collections.
 - Clonvix member discovery with public profiles, follower and following lists, and pagination.
 - Automated tests covering authentication, profiles and account management.
+- Added custom 404 and 500 error pages to improve application error handling.
+- Implemented dedicated About and Contact pages to provide project information and a way for users to get in touch.
+- Integrated contact form email delivery through Brevo, including input validation and user feedback.
 
 ### Planned
 
@@ -115,11 +117,11 @@
 
 ## Latest Release
 
-**[v0.9.0 — Saved Repositories & Developer Following](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.9.0)**
+**[v1.0.0 — Platform Refinement & Finalisation](https://github.com/ColmN-Dev/Clonvix/releases/tag/v1.0.0)**
 
-Expands Clonvix's social and repository management functionality, introducing saved repositories, Clonvix member discovery and developer following across Clonvix and GitHub.
+Marks the first official release of Clonvix, bringing together its core functionality as a full-stack developer portfolio and GitHub exploration platform, with final refinements to the user experience, error handling and supporting pages.
 
-See the [full release notes](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.9.0) for details.
+See the [full release notes](https://github.com/ColmN-Dev/Clonvix/releases/tag/v1.0.0) for details.
 
 ## Getting started
 
@@ -176,6 +178,7 @@ CLOUDINARY_URL=cloudinary://api_key:api_secret@cloud_name
 GITHUB_API_TOKEN=replace-with-a-github-personal-access-token
 BREVO_API_KEY=replace-with-your-brevo-api-key
 BREVO_SENDER_EMAIL=email-for-sending-transactional-emails
+CONTACT_EMAIL=email-used-for-the-contact-page
 ```
 
 The database URL can be replaced with a Neon connection string when using a hosted PostgreSQL database. Set `DB_SSL=True` if the host requires SSL and the connection string does not already include it.
@@ -247,6 +250,7 @@ Environment variables set on Render:
 | `BREVO_API_KEY` | Brevo API authentication key |
 | `BREVO_SENDER_EMAIL` | Brevo transactional email sender address |
 | `FRONTEND_URL` | Frontend application URL used for email verification and password-reset links |
+| `CONTACT_EMAIL` | Email address that receives messages submitted through the contact form |
 
 ## Project structure
 
@@ -274,7 +278,7 @@ Clonvix/
 └── README.md
 ```
 
-The structure will grow as the planned features are implemented. The more detailed current tree is maintained in [Project documentation](docs/documentation.md).
+The more detailed current tree is maintained in [Project documentation](docs/documentation.md).
 
 ## Documentation
 
@@ -287,7 +291,4 @@ Additional project documentation is available in the [`docs`](docs/) directory.
 - [Wireframes](docs/wireframes/)
 - [Project diagrams and images](docs/images/)
 
-## Roadmap
-
-1. Integrate GitHub account connection and OAuth login.
-2. Improve testing, accessibility, responsiveness and production readiness.
+---
