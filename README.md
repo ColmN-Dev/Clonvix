@@ -57,17 +57,16 @@
   <br>
 
   <div align="center">
-      <img src="docs/images/homepage-v7-dark.png" alt="Clonvix home page" width="100%">
+      <img src="docs/images/homepage-v8-dark.png" alt="Clonvix home page" width="100%">
       <br><br>
-      <img src="docs/images/search-results-v6.png" alt="Clonvix search results page" width="100%">
+      <img src="docs/images/search-results-v7.png" alt="Clonvix search results page" width="100%">
       <br><br>
-      <img src="docs/images/repository-detail-v2.png" alt="Clonvix repository detail page" width="100%">
+      <img src="docs/images/repository-detail-v3.png" alt="Clonvix repository detail page" width="100%">
       <br><br>
-      <img src="docs/images/github-profile-v3.png" alt="Clonvix github profile page" width="100%">
+      <img src="docs/images/github-profile-v4.png" alt="Clonvix github profile page" width="100%">
   </div>
   
   <br>
-
 
 
 ## Features
@@ -92,12 +91,12 @@
 - Account settings with username, email and password management.
 - Email verification and password-reset functionality using Brevo.
 - Account deletion with password confirmation and Cloudinary image cleanup.
+- Saved repositories, allowing users to build and manage their own repository collections.
+- Clonvix member discovery with public profiles, follower and following lists, and pagination.
 - Automated tests covering authentication, profiles and account management.
 
 ### Planned
 
-- Save repositories independently of GitHub stars.
-- Follow Clonvix users and GitHub developers.
 - GitHub account connection and OAuth login.
 - Further accessibility, testing and responsive improvements.
 
@@ -116,11 +115,11 @@
 
 ## Latest Release
 
-**[v0.8.0 — Authentication & Account Management](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.8.0)**
+**[v0.9.0 — Saved Repositories & Developer Following](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.9.0)**
 
-Introduces user authentication and account management, including profile customisation, email verification, password recovery and account deletion.
+Expands Clonvix's social and repository management functionality, introducing saved repositories, Clonvix member discovery and developer following across Clonvix and GitHub.
 
-See the [full release notes](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.8.0) for details.
+See the [full release notes](https://github.com/ColmN-Dev/Clonvix/releases/tag/v0.9.0) for details.
 
 ## Getting started
 
@@ -290,7 +289,5 @@ Additional project documentation is available in the [`docs`](docs/) directory.
 
 ## Roadmap
 
-1. Implement saved repositories and developer-following features.
-2. Integrate GitHub account connection and OAuth login.
-3. Integrate remaining external services.
-4. Improve testing, accessibility, responsiveness and production readiness.
+1. Integrate GitHub account connection and OAuth login.
+2. Improve testing, accessibility, responsiveness and production readiness.
