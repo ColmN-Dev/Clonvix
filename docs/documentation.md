@@ -154,7 +154,7 @@ The ERD in [`clonvix-erd.dbml`](./clonvix-erd.dbml) describes the following tabl
 | `username_change_log` | Keeps previous usernames so that old profile URLs can continue to be resolved. |
 | `github_connection` | Links a Clonvix account to a connected GitHub account using its stable GitHub ID. |
 | `saved_repository` | Stores a user's saved repositories and a snapshot of relevant repository details. |
-| `follow` | Stores relationships where one Clonvix user follows another Clonvix user. |
+| `clonvix_follow` | Stores relationships where one Clonvix user follows another Clonvix user. |
 | `github_follow` | Stores relationships where a Clonvix user follows a GitHub developer, including developers without Clonvix accounts. |
 | `repository_snapshot` | Stores daily snapshots of GitHub repository star counts, using the GitHub repository ID and snapshot date. |
 
@@ -189,7 +189,9 @@ The `github_connection` table remains part of the database design and is planned
 
 ### Planned Features
 
-- GitHub account connection and OAuth authentication.
+- GitHub account connection and OAuth authentication, with the Connected Accounts section in Account Settings currently a placeholder.
+- Search autocomplete.
+- Wider automated test coverage.
 
 ## 7. Current Limitations
 
@@ -214,6 +216,14 @@ Clonvix relies on the GitHub REST API to retrieve public repository and develope
 - **Followers and following performance:** Each account requires an individual GitHub API request. Concurrent requests reduce loading times, but uncached pages still take approximately five seconds to load.
 
 - **Clonvix relationships:** Saved repositories and following relationships are managed independently within Clonvix and are not synchronised with a user's GitHub stars or following activity.
+
+- **Contact form:** The contact form sends submissions by email but does not include rate limiting or spam protection.
+
+- **Error pages:** Custom 404 and 500 pages are implemented for repository and GitHub profile routes, and other routes use the default behaviour.
+
+- **Connected accounts:** The Connected Accounts section in Account Settings is a placeholder until GitHub OAuth is implemented.
+
+- **Test coverage:** Automated tests cover accounts, the GitHub app, saved repositories and Clonvix following. Other areas, such as the contact form, were verified manually.
 
 ## 8. Key Design Decisions
 
@@ -321,6 +331,8 @@ Manual testing was carried out throughout development to verify individual featu
 The backend includes automated unit tests covering authentication, account management, API views, saved repositories and Clonvix following functionality. These tests are run alongside Django system checks through the `project-checks.yml` GitHub Actions workflow.
 
 The workflow also runs frontend linting and a production build check on pushes and pull requests targeting `main`.
+
+Test coverage is focused on the core account and relationship features, and further coverage is planned.
 
 ## 11. Challenges and Solutions
 
