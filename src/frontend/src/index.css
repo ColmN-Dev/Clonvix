@@ -3365,6 +3365,21 @@ button {
   text-shadow: 0 0 12px var(--accent);
 }
 
+.connected-accounts-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+}
+
+.github-placeholder {
+  color: var(--accent);
+}
+
 .danger-zone-card {
   border-color: #dc5555;
 }

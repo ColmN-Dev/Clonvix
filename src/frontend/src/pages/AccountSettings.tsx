@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { scrollToTop } from '../utils/scrollToTop'
+import GithubIcon from '../components/GithubIcon'
 
 function AccountSettings() {
     useEffect(() => {
@@ -426,6 +427,10 @@ function AccountSettings() {
                 {/* Connected Accounts Card */}
                 <div className="connected-accounts-card">
                     <h2>Connected Accounts</h2>
+                    <span className="github-placeholder">
+                        <GithubIcon size={50} />
+                    </span>
+                    <p>GitHub connection is coming soon.</p>
                 </div>
 
                 {/* Danger Zone Card */}
