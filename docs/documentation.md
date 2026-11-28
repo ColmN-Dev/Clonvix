@@ -1,6 +1,6 @@
 # Clonvix Documentation
 
-**Last updated:** November 27, 2026
+**Last updated:** November 28, 2026
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@
 
 Clonvix is a full-stack web application that combines a personal developer portfolio with a GitHub repository explorer. Its aim is to make it easier for users to discover software projects and developers, while providing registered users with features to manage their accounts and customise their developer profiles.
 
-Visitors can search public GitHub repositories, topics and developers, and explore repository detail pages, topic pages and GitHub profile pages without creating an account. Registered users can create accounts, manage their profiles, update account details and securely manage their authentication credentials. Further functionality, including saved repositories, developer-following features and GitHub account integration, remains planned.
+Visitors can search public GitHub repositories, topics and developers, and explore repository detail pages, topic pages and GitHub profile pages without creating an account. Registered users can create accounts, manage their profiles, update account details and securely manage their authentication credentials. Users can also save repositories, discover and follow Clonvix members, and follow GitHub developers. GitHub account integration remains planned.
 
 The project is developed using React and TypeScript on the frontend, with Django and Django REST Framework on the backend. PostgreSQL is used for persistent application data, while the GitHub REST API provides repository and developer information. Redis handles server-side caching, Cloudinary provides profile image storage, and Brevo handles transactional emails. The application is hosted on Render, with Neon providing the production PostgreSQL database.
 
@@ -83,15 +83,17 @@ Clonvix/
 
 The `docs` directory contains the project plan, presentations, user-flow and site-map images, wireframes and database design. The `build.sh` script at the project root is run by Render during each deployment. The `dev.sh` and `dev.ps1` scripts at the project root start local development with one command, running the Django development server, the Vite development server and both snapshot management commands.
 
-The `src/backend` directory contains the Django project, the `accounts` app for user-related functionality and the `github` app for GitHub API integration, including repository, topic and user search. The `accounts` app handles authentication, user profiles, account settings and email-related functionality. Its `signals.py` file registers the profile creation signal, which automatically creates a profile when a new user is created. Custom Django management commands are organised within `github/management/commands/`.
+The `src/backend` directory contains the Django project, the `accounts` app for user-related functionality and the `github` app for GitHub API integration, including repository, topic and user search. The `accounts` app handles authentication, user profiles, account settings, saved repositories and Clonvix member-following functionality. Its `signals.py` file registers the profile creation signal, which automatically creates a profile when a new user is created. Custom Django management commands are organised within `github/management/commands/`.
 
-The `src/frontend` directory contains the React application, with `App.tsx` handling the main application routes and `main.tsx` serving as the entry point. Shared styling is maintained in `index.css`, while reusable components are organised in `components` and routed screens in `pages`. Vite and TypeScript configuration files are located at the frontend root. Shared TypeScript interfaces are kept in `types` and helper functions such as the relative time formatter are kept in `utils`.
+The `src/frontend` directory contains the React application, with `App.tsx` handling the main application routes and `main.tsx` serving as the entry point. Shared styling is maintained in `index.css`, while reusable components are organised in `components` and routed screens in `pages`. These include components for saving repositories and following developers, alongside pages for public Clonvix member profiles. Vite and TypeScript configuration files are located at the frontend root. Shared TypeScript interfaces are kept in `types` and helper functions such as the relative time formatter are kept in `utils`.
 
 ## 3. Backend
 
 The backend is a Django project located in `src/backend`, using Django REST Framework to expose JSON APIs to the frontend. It is organised into two main apps: `accounts`, which handles user authentication, profiles and account management, and `github`, which handles integration with the GitHub REST API.
 
-The `accounts` app uses a custom Django user model with email and username fields. It handles registration, login, session-based authentication, profile creation and editing, account settings, email verification, password recovery and account deletion. A `post_save` signal automatically creates a profile whenever a new user is registered. Transactional emails are sent through the Brevo API, while Cloudinary handles profile image storage.
+The `accounts` app uses a custom Django user model with email and username fields. It handles registration, login, session-based authentication, profile creation and editing, account settings, email verification, password recovery, account deletion, saved repositories and developer-following functionality. Users can save GitHub repositories, follow other Clonvix members and follow GitHub developers independently of their Clonvix accounts. A `post_save` signal automatically creates a profile whenever a new user is registered. Transactional emails are sent through the Brevo API, while Cloudinary handles profile image storage.
+
+The `accounts` app provides endpoints for saving and removing repositories, retrieving a user's saved repositories and accessing the saved repositories of public Clonvix members. It also manages Clonvix member-following and GitHub developer-following relationships, keeping these separate from GitHub's own follow system.
 
 The backend provides a health/status endpoint at `GET /api/status/` and the Django admin interface at `/admin/`. A catch-all route in `config/urls.py` serves the built React application for frontend routes, allowing pages to work when refreshed. API, admin and static URLs are excluded from this route.
 
@@ -103,7 +105,7 @@ The `github` app handles repository, topic and user searches through `GET /api/g
 
 GitHub API requests are separated into `github_client.py`, while `services.py` handles application logic and Redis caching. Views process incoming requests, and `urls.py` defines the API routes. Cached responses reduce repeated GitHub requests and help manage API rate limits.
 
-Trending repositories are calculated using daily star-count snapshots stored in PostgreSQL. The `RepositorySnapshot` model records repository IDs, star counts and snapshot dates, with a unique constraint preventing duplicate daily records. A custom Django management command collects snapshots, while the Trending service calculates daily, weekly and monthly star growth. Results are provided through `GET /api/github/trending/` and cached using Redis.
+Trending repositories are calculated using daily star-count snapshots stored in PostgreSQL. The `RepositorySnapshot` model records repository IDs, star counts, snapshot dates, owner avatar URLs and last push timestamps, with a unique constraint preventing duplicate daily records. A custom Django management command collects and updates snapshots, while the Trending service calculates daily, weekly and monthly star growth. Results are provided through `GET /api/github/trending/` and cached using Redis.
 
 GitHub developer and organisation profiles are supported through endpoints under `/api/github/users/<username>/`. These provide profile information, social links, public repositories, followers and following lists. Profile README content is also retrieved, with separate handling for user and organisation README locations. A `ThreadPoolExecutor` is used to retrieve follower and following profiles concurrently, reducing loading times.
 
@@ -111,7 +113,7 @@ The `project-checks.yml` GitHub Actions workflow runs Django checks and backend 
 
 ## 4. Frontend
 
-The frontend is a React application written in TypeScript and built with Vite. The entry point renders the `App` component, which uses React Router to handle navigation between the Home, About, ColmN-Dev, Contact, Topic, Repository Detail, GitHub Profile, Search and Search Results pages, alongside authentication and account management pages.
+The frontend is a React application written in TypeScript and built with Vite. The entry point renders the `App` component, which uses React Router to handle navigation between the Home, About, ColmN-Dev, Contact, Topic, Repository Detail, GitHub Profile, Clonvix Profile, Search and Search Results pages, alongside authentication and account management pages.
 
 The layout is built from reusable components. `Header` contains the Clonvix logo, navigation links and theme toggle, while `Footer` contains the brand and explore links. On smaller screens, the navigation collapses into a hamburger menu with a slide-out panel and overlay. Icons are provided by `lucide-react`.
 
@@ -127,7 +129,11 @@ README content is rendered using `react-markdown`, with `rehype-raw`, `rehype-sa
 
 Topic pages display repositories matching a selected topic, with pagination. The GitHub Profile page uses a shared layout for developers and organisations, displaying profile information, social links, README content, repositories and followers or following lists. Repository listings support sorting, while follower and following lists use pagination and URL parameters.
 
+Clonvix member profiles display public user information, follower and following counts, and saved repositories. Users can follow or unfollow other Clonvix members, with dedicated followers and following lists supporting pagination.
+
 The Home page contains a hero section and a Trending repositories section, displaying repositories ranked by historical star growth across daily, weekly and monthly periods.
+
+Saved repositories are accessible through reusable save buttons across repository search results, topic detail pages, trending repositories and repository detail pages. Users can save or remove repositories and view their saved collections on their own profile and public Clonvix member profiles. GitHub developer-following functionality is also integrated into the frontend.
 
 Authentication and account management are handled through the frontend's shared authentication state. Registration, login and logout update the application state, while protected routes restrict access to authenticated users. Users can access their profile, edit profile information and manage account settings, including username, email and password changes. Additional functionality includes email verification, password recovery and account deletion.
 
@@ -152,11 +158,11 @@ The ERD in [`clonvix-erd.dbml`](./clonvix-erd.dbml) describes the following tabl
 | `github_follow` | Stores relationships where a Clonvix user follows a GitHub developer, including developers without Clonvix accounts. |
 | `repository_snapshot` | Stores daily snapshots of GitHub repository star counts, using the GitHub repository ID and snapshot date. |
 
-The design deliberately keeps Clonvix relationships separate from GitHub relationships. Saving a repository will not star it on GitHub, and following a GitHub developer will not require that developer to register with Clonvix. Unique constraints in the design prevent duplicate saved repositories and duplicate follow relationships for the same user pair.
+The design deliberately keeps Clonvix relationships separate from GitHub relationships. Saving a repository does not star it on GitHub, and following a GitHub developer does not require that developer to register with Clonvix. Unique constraints prevent duplicate saved repositories and duplicate follow relationships for the same user pair.
 
-The `user`, `profile` and `username_change_log` tables are implemented through the custom Django models. The `repository_snapshot` table is also implemented and stores the GitHub repository ID, star count and snapshot date. A unique constraint on the repository ID and snapshot date prevents duplicate daily snapshots for the same repository.
+The `user`, `profile`, `username_change_log`, `saved_repository`, `follow`, `github_follow` and `repository_snapshot` tables are implemented through Django models and migrations. The `RepositorySnapshot` model stores GitHub repository IDs, star counts, snapshot dates, owner avatar URLs and last push timestamps. A unique constraint on the repository ID and snapshot date prevents duplicate daily snapshots for the same repository.
 
-The remaining tables are currently part of the database design rather than completed Django models and migrations. The ERD will be reviewed against implemented features as development continues, with schema changes reflected in both the models and this documentation.
+The `github_connection` table remains part of the database design and is planned for future GitHub account integration. The ERD will be reviewed against implemented features as development continues, with schema changes reflected in both the models and this documentation.
 
 ## 6. Implemented Features
 
@@ -167,22 +173,23 @@ The remaining tables are currently part of the database design rather than compl
 - **Repository discovery:** Search filtering, sorting, pagination and detailed repository pages.
 - **Topic exploration:** Dedicated topic pages with repository listings.
 - **GitHub profiles:** Developer and organisation profiles with social links, README previews, repositories, followers and following.
+- **Clonvix member profiles:** Public profiles with follower and following counts, saved repositories and member discovery.
+- **Saved repositories:** Save and remove repositories independently of GitHub stars, with collections available on personal and public profiles.
+- **Developer following:** Follow and unfollow Clonvix members and GitHub developers, with dedicated follower and following lists.
 - **Trending repositories:** Daily, weekly and monthly star-growth rankings using historical repository snapshots.
 - **Authentication:** User registration, login, logout and protected routes.
 - **Profile management:** Profile editing, image uploads, username changes and account settings.
 - **Account security:** Email verification, password changes, password recovery and account deletion.
 - **Database and caching:** Neon PostgreSQL for persistent data and Redis for GitHub API caching.
 - **Email and image services:** Brevo transactional emails and Cloudinary image storage.
-- **Automated testing:** Django backend tests and GitHub Actions workflows for backend and frontend checks.
+- **Automated testing:** Django backend tests covering authentication, profiles, account management, saved repositories and Clonvix following, alongside GitHub Actions workflows for backend and frontend checks.
 - **Deployment:** Render deployment with Django serving the built React application through WhiteNoise.
 - **Local development:** PowerShell and shell scripts for starting the development environment.
 - **Documentation and version control:** Project documentation, database ERD, Git tags and GitHub Releases.
 
 ### Planned Features
 
-- Saved repositories and developer-following features.
 - GitHub account connection and OAuth authentication.
-- Clonvix developer profiles.
 
 ## 7. Current Limitations
 
@@ -206,6 +213,8 @@ Clonvix relies on the GitHub REST API to retrieve public repository and develope
 
 - **Followers and following performance:** Each account requires an individual GitHub API request. Concurrent requests reduce loading times, but uncached pages still take approximately five seconds to load.
 
+- **Clonvix relationships:** Saved repositories and following relationships are managed independently within Clonvix and are not synchronised with a user's GitHub stars or following activity.
+
 ## 8. Key Design Decisions
 
 **React and TypeScript.** Neither technology was required by the project brief. Both were chosen to build on existing knowledge and gain experience with tools used in professional software development.
@@ -226,7 +235,7 @@ Clonvix relies on the GitHub REST API to retrieve public repository and develope
 
 **Backend handling of repository filtering and sorting.** Filtering and sorting are handled through Django and GitHub API parameters before pagination. This ensures results are processed across the matching result set rather than only the currently loaded page.
 
-**Clonvix relationships kept separate from GitHub.** Saving repositories and following developers will be handled independently within Clonvix. These actions will not modify a user's GitHub activity or require developers to have Clonvix accounts.
+**Clonvix relationships kept separate from GitHub.** Saved repositories and following relationships are managed independently within Clonvix. These actions do not modify a user's GitHub activity, and following a GitHub developer does not require that developer to have a Clonvix account.
 
 **GitHub data fetched rather than permanently stored.** Repository, topic and developer information is retrieved from the GitHub REST API and cached temporarily using Redis. Clonvix stores its own application data and historical repository snapshots rather than maintaining unnecessary copies of GitHub data.
 
@@ -301,12 +310,15 @@ Manual testing was carried out throughout development to verify individual featu
 - **Themes and search:** Tested System, Light and Dark themes, along with search modes and available filters.
 - **Repository and GitHub profiles:** Compared repository details against GitHub and tested developer and organisation profiles, including accounts with missing information.
 - **Followers and following:** Tested pagination, loading performance and invalid page numbers.
+- **Saved repositories:** Tested saving and removing repositories across search results, trending cards and repository detail pages, including saved repository displays on personal and public profiles.
+- **Clonvix member following:** Tested following and unfollowing members, follower and following lists, pagination and prevention of self-following.
+- **GitHub developer following:** Tested following and unfollowing GitHub developers and retrieving following lists.
 - **Authentication and account management:** Tested registration, login, logout, protected routes, profile editing, image uploads, username and email changes, email verification, password changes, password recovery and account deletion.
 - **Deployment:** Checked the live Render application after deployments.
 
 ### Automated Testing
 
-The backend includes 33 unit tests covering account functionality, API views and related behaviour. These tests are run alongside Django system checks through the `project-checks.yml` GitHub Actions workflow.
+The backend includes automated unit tests covering authentication, account management, API views, saved repositories and Clonvix following functionality. These tests are run alongside Django system checks through the `project-checks.yml` GitHub Actions workflow.
 
 The workflow also runs frontend linting and a production build check on pushes and pull requests targeting `main`.
 
@@ -356,6 +368,8 @@ The workflow also runs frontend linting and a production build check on pushes a
 
 - **Managing profile and account updates:** Account functionality introduced additional validation requirements, including username availability, email uniqueness, password confirmation and current-password verification. These checks were handled by the backend to ensure account changes were validated before being saved.
 
+- **Implementing saved repositories and developer following:** New database models and relationships were introduced to support saved repositories, Clonvix member following and GitHub developer following. Separate models and API endpoints keep these relationships independent of GitHub activity, while unique constraints prevent duplicate saves and follow relationships.
+
 ## 12. What Was Learned
 
 Developing Clonvix provided practical experience building a full-stack application using Django, Django REST Framework, React and TypeScript. It built on previous experience with Flask and introduced a more structured backend architecture through separate Django applications, API endpoints, models and service layers. It also strengthened understanding of how frontend, backend, databases and external services work together.
@@ -366,7 +380,7 @@ Backend development introduced Django's authentication system, session managemen
 
 External API integration provided experience working with authentication, permissions, rate limits, response handling and caching. The GitHub REST API introduced challenges around retrieving and processing large amounts of external data, while Brevo and Cloudinary provided experience integrating transactional email and image storage services.
 
-Database development involved PostgreSQL, Django models, relationships and migrations. Implementing historical repository snapshots also introduced scheduled data collection and processing, allowing repository star growth to be compared over time.
+Database development involved PostgreSQL, Django models, relationships and migrations. Implementing historical repository snapshots also introduced scheduled data collection and processing, allowing repository star growth to be compared over time. Developing saved repository and following functionality provided further experience designing database relationships, enforcing uniqueness constraints and managing user-specific data.
 
 Testing and automation strengthened experience writing backend unit tests and implementing continuous integration through GitHub Actions. Automated checks helped identify issues across the backend and frontend before changes were deployed.
 
