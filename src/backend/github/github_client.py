@@ -314,4 +314,10 @@ def get_trending_repositories(page=1, per_page=100):
         timeout=10,
     )
     response.raise_for_status()
-    return response.json()
+    
+    data = response.json()
+
+    for repo in data.get("items", []):
+        repo["owner_avatar_url"] = repo["owner"]["avatar_url"]
+    
+    return data

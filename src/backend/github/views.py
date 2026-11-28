@@ -1,6 +1,6 @@
 import requests
 from django.http import JsonResponse
-
+from accounts.models import GitHubFollow
 from .services import cached_github_profile_connections, cached_repository_branches, cached_repository_commits, cached_repository_readme, cached_repository_tags, cached_repository_latest_commit, cached_repository_contents
 from .services import cached_repository_detail, cached_repository_releases, cached_repository_languages, cached_repository_contributors, cached_repository_deployments
 from .services import  cached_repository_search, cached_user_search, cached_topic_search, cached_github_profile, cached_trending_repositories, cached_github_profile_repositories
@@ -280,6 +280,9 @@ def github_profile_view(request, username):
         return JsonResponse(
             {"error": "Could not reach GitHub. Try again shortly."}, status=502
         )
+    
+    # Check whether the authenticated Clonvix user follows this GitHub developer
+    data["is_following"] = (request.user.is_authenticated and GitHubFollow.objects.filter(follower=request.user, github_username__iexact=username).exists())
 
     return JsonResponse(data)
 
@@ -336,6 +339,9 @@ def github_profile_connections_view(request, username, relationship):
 
     try:
         data = cached_github_profile_connections(username, relationship, page)
+        if request.user.is_authenticated:
+            for user in data:
+                user["is_following"] = GitHubFollow.objects.filter(follower=request.user, github_username__iexact=user["login"]).exists()
     except requests.RequestException:
         return JsonResponse(
             {"error": "Unable to retrieve GitHub users."},

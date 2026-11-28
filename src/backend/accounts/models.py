@@ -69,3 +69,66 @@ class UsernameChangeLog(models.Model):
 
     def __str__(self):
         return f"{self.old_username} -> {self.user.username}"
+    
+class ClonvixFollow(models.Model):
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="following_set"
+    )
+    following = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="follower_set"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["follower", "following"], name="unique_clonvix_follow"),
+            models.CheckConstraint(
+                condition=~models.Q(follower=models.F("following")),
+                name="no_self_clonvix_follow",
+            ),
+        ]
+        
+class GitHubFollow(models.Model):
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="github_following_set"
+    )
+    github_username = models.CharField(max_length=39)  # GitHub's max length
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                "follower", Lower("github_username"), name="unique_github_follow_ci"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.follower} -> gh:{self.github_username}"
+    
+class SavedRepository(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_repositories")
+    github_id = models.BigIntegerField()
+    name = models.CharField(max_length=100)
+    owner_login = models.CharField(max_length=39)
+    owner_avatar_url = models.URLField(max_length=500, blank=True, null=True)
+    full_name = models.CharField(max_length=141)
+    description = models.TextField(blank=True, null=True)
+    html_url = models.URLField()
+    stargazers_count = models.PositiveIntegerField(default=0)
+    forks_count = models.PositiveIntegerField(default=0)
+    language = models.CharField(max_length=100, blank=True, null=True)
+    pushed_at = models.DateTimeField(null=True, blank=True)
+    topics = models.JSONField(default=list, blank=True)
+    saved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "github_id"],
+                name="unique_saved_repository"
+            )
+        ]
+        ordering = ["-saved_at"]
+
+    def __str__(self):
+        return f"{self.user.username} -> {self.full_name}"

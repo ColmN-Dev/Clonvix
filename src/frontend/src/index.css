@@ -614,6 +614,7 @@ button {
 .pagination-container {
   display: flex;
   justify-content: center;
+  align-items: center;
   margin-top: 2.5rem;
 }
 
@@ -784,6 +785,19 @@ button {
   min-width: 0;
 }
 
+.repo-card-owner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.repo-card-header .save-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--bg-primary);
+}
+
 .repo-card-header a {
   color: var(--accent);
   font-weight: 600;
@@ -865,6 +879,12 @@ button {
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+}
+
+.trending-card-header .save-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--bg-primary);
 }
 
 .trending-card-header a {
@@ -975,6 +995,12 @@ button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.user-card-header .follow-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  background: var(--bg-primary);
 }
 
 .user-card-header a {
@@ -1287,6 +1313,21 @@ button {
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.repository-header-title .save-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+.repository-header-title .save-button:hover {
+  transform: none;
 }
 
 .repository-header-avatar {
@@ -2311,8 +2352,7 @@ button {
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  min-width: 0;
-  padding-top: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .profile-action-link {
@@ -2322,12 +2362,20 @@ button {
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
   color: var(--text-primary);
   background: var(--bg-secondary);
   font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
   transition: color 0.2s ease, box-shadow 0.2s ease, text-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.profile-action-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .profile-action-link:hover {
@@ -2351,6 +2399,38 @@ button {
 .profile-following:hover {
   color: var(--accent);
   text-decoration: underline;
+}
+
+.profile-users-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-left: auto;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.profile-users-toggle a {
+  padding: 0.4rem 0.85rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 5px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.profile-users-toggle a:hover {
+  color: var(--text-primary);
+  background: var(--bg-primary);
+}
+
+.profile-users-toggle a.active {
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .profile-location {
@@ -2459,6 +2539,31 @@ button {
 
 .profile-repositories {
   margin-bottom: 2rem;
+}
+
+.saved-repositories {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 75rem;
+  min-width: 0;
+  max-height: 35rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  margin-inline: auto;
+  padding: 1.75rem;
+  gap: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.saved-repository-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
 }
    
 .profile-repositories-header {
@@ -2608,6 +2713,19 @@ button {
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   width: 100%;
+}
+
+.profile-users .pagination-container {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.profile-users .pagination-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* ========================================
@@ -2807,6 +2925,40 @@ button {
   color: var(--accent);
   text-shadow: 0 0 12px var(--accent);
   box-shadow: 0 0 12px var(--accent);
+}
+
+.follow-button,
+.save-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease, box-shadow 0.2s ease, text-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.follow-button:disabled,
+.save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.follow-button:hover,
+.save-button:hover {
+  color: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  text-shadow: 0 0 12px var(--accent);
+  text-decoration: none;
+  transform: translateY(-2px);
 }
 
 /* ========================================
@@ -4034,19 +4186,29 @@ body.menu-open {
     white-space: nowrap;
   }
 
+  .repo-card-updated {
+    transform: translateY(1px);
+  }
+
 }
 
 @media (max-width: 420px) {
 
   .repo-card-footer {
+    display: flex;
     flex-wrap: nowrap;
     gap: 0.4rem;
     font-size: 0.8rem;
     white-space: nowrap;
+    min-width: 0;
   }
+
   .repo-card-updated {
+    min-width: 0;
     overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
+    flex: 1;
   }
 }
 
@@ -4314,7 +4476,7 @@ body.menu-open {
 
 @media (max-width: 320px) {
 
-    .trending-toolbar h2 {
+  .trending-toolbar h2 {
     font-size: 1.5rem;
   }
   .trending-card-description {
@@ -4702,6 +4864,31 @@ body.menu-open {
    Profile Repositories Responsive
    ======================================== */
 
+@media (max-width: 1200px) {
+  .save-button {
+    padding: 0.5rem;
+    font-size: 0.9rem;
+    gap: 0.25rem;
+  }
+}
+
+@media (max-width: 1000px) and (min-width: 901px) {
+  .repo-card-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .repo-card-owner a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .save-button {
+    width: 100%;
+  }
+}
+
 @media (max-width: 900px) {
   .profile-repositories-grid {
     grid-template-columns: 1fr;
@@ -4713,6 +4900,12 @@ body.menu-open {
     flex-wrap: wrap;
   }
 
+  .save-button {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    gap: 0.25rem;
+  }
+
   .profile-repo-card {
     padding: 1.25rem;
   }
@@ -4722,23 +4915,38 @@ body.menu-open {
   }
 }
 
+@media (max-width: 500px) {
+  .saved-repositories {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+}
+
 @media (max-width: 400px) {
-.profile-repositories-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: nowrap;
-}
+  .profile-repositories-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
 
-.profile-repositories-title {
-  margin: 0;
-  white-space: nowrap;
-}
+  .save-button {
+    padding: 0.5rem;
+    font-size: 0.75rem;
+    gap: 0.25rem;
+  }
 
-.profile-repositories-dropdown {
-  margin-left: auto;
-  flex-shrink: 0;
-}
+  .profile-repositories-title {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .profile-repositories-dropdown {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
 
   .profile-repo-card {
     padding: 1rem;
@@ -4746,20 +4954,20 @@ body.menu-open {
 }
 
 @media (max-width: 375px) {
-.profile-repositories-header {
-    flex-wrap: wrap;
-}
+  .profile-repositories-header {
+      flex-wrap: wrap;
+  }
 
-.profile-repositories-title {
-    font-size: 1rem;
-}
+  .profile-repositories-title {
+      font-size: 1rem;
+  }
 
-.profile-repositories-dropdown {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-    margin-left: 0;
-}
+  .profile-repositories-dropdown {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      margin-left: 0;
+  }
 }
 
 /* ========================================
@@ -4774,7 +4982,6 @@ body.menu-open {
   .profile-users .pagination-nav {
     max-width: 100%;
     flex-wrap: wrap;
-    justify-content: center;
   }
 }
 
@@ -4809,10 +5016,19 @@ body.menu-open {
   .profile-users .pagination-button.pagination-nav-button {
     gap: 0.125rem;
   }
+
+  .profile-users-toggle {
+    gap: 0.125rem;
+    padding: 0.2rem;
+  }
+
+  .profile-users-toggle a {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.8rem;
+  }
 }
 
 @media (max-width: 767.98px) {
-
   .profile-users-header {
     padding: 0;
   }
@@ -4823,6 +5039,7 @@ body.menu-open {
 
   .profile-users .pagination-nav {
     width: 100%;
+    justify-content: center;
   }
 
   .profile-users .pagination-button.pagination-nav-button {
@@ -4830,8 +5047,26 @@ body.menu-open {
   }
 }
 
+@media (max-width: 480px) {
+  .profile-users-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .profile-users-toggle {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .profile-users-toggle a {
+    flex: 1;
+    text-align: center;
+  }
+}
+
 @media (max-width: 380px) {
-    .profile-users-back {
+  .profile-users-back {
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
   }

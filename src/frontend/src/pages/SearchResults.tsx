@@ -12,14 +12,17 @@ import Dropdown from '../components/Dropdown'
 import Pagination from '../components/Pagination'
 import { scrollToTop } from '../utils/scrollToTop'
 import { formatCount } from '../utils/formatCount'
+import ClonvixUserCard from '../components/ClonvixUserCard'
+import type { ClonvixProfile } from '../types/clonvix_profile'
 
 // Define the props for the SearchResults component
 type SearchResultsProps = {
   loading: boolean;
   setLoading: (loading: boolean) => void;
+  user: { id: number; email: string; username: string } | null;
 };
 
-function SearchResults( {loading, setLoading}: SearchResultsProps) {
+function SearchResults( {loading, setLoading, user}: SearchResultsProps) {
 
   // Get the search parameters from the URL
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,6 +31,7 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
   const type = searchParams.get('type') ?? 'repositories';
   const sort = searchParams.get('sort') ?? '';
   const order = searchParams.get('order') ?? '';
+  const account = searchParams.get('account') ?? 'github';
   const currentPage = Number(searchParams.get('page') || 1)
   const perPage = 10;
   const hasQuery = query.trim().length > 0;
@@ -64,9 +68,14 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
     { label: 'Least repositories', sort: 'repositories', order: 'asc', type: 'users' },
   ];
 
-  // Separate sorting options for repositories and users, default to 'Best match'
+  // Separate sorting options
   const repoSortOptions = [{ label: 'Best match', value: 'Best match' }];
   const userSortOptions = [{ label: 'Best match', value: 'Best match' }];
+  const clonvixSortOptions = [
+    { label: 'Best match', value: 'Best match' },
+    { label: 'Newest members', value: 'Newest members' },
+    { label: 'Oldest members', value: 'Oldest members' },
+  ];
 
   // Separate sorting options by search type
   sortOptions.forEach(option => {
@@ -78,7 +87,7 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
   });
 
   // Determine the appropriate sorting options based on the selected type
-  const dropdownSortOptions = type === 'users' ? userSortOptions : repoSortOptions;
+  const dropdownSortOptions = type === 'users' ? account === 'clonvix' ? clonvixSortOptions : userSortOptions : repoSortOptions;
   const selectedSort = sortOptions.find(option => option.sort === sort && option.order === order && option.type === type);
   const sortBy = selectedSort ? selectedSort.label : 'Best match';
 
@@ -88,6 +97,7 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
 
   // Store user results and the total user count
   const [users, setUsers] = useState<GithubUser[]>([]);
+  const [clonvixUsers, setClonvixUsers] = useState<ClonvixProfile[]>([]);
   const [totalUsers, setTotalUsers] = useState(0);
   
   // Store topic results and the total topic count
@@ -100,6 +110,7 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
   // Only display results when a search query exists
   const visibleRepos = hasQuery ? repos : [];
   const visibleUsers = hasQuery ? users : [];
+  const visibleClonvixUsers = hasQuery ? clonvixUsers : [];
   const visibleTopics = hasQuery ? topics : [];
 
   // Calculate the total number of pages, maximum 100 pages
@@ -124,13 +135,20 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
     // Find the chosen sorting option based on the label and type
     const chosenSort = sortOptions.find(sortOption => sortOption.label === option && sortOption.type === type);
 
-    // Add the selected sorting values, or remove them for Best match
-    if (chosenSort) {
-      params.set('sort', chosenSort.sort);
-      params.set('order', chosenSort.order);
+    if (type === 'users' && account === 'clonvix') {
+        if (option === 'Newest members' || option === 'Oldest members') {
+            params.set('sort', 'joined');
+            params.set('order', option === 'Newest members' ? 'desc' : 'asc');
+        } else {
+            params.delete('sort');
+            params.delete('order');
+        }
+    } else if (chosenSort) {
+        params.set('sort', chosenSort.sort);
+        params.set('order', chosenSort.order);
     } else {
-      params.delete('sort');
-      params.delete('order');
+        params.delete('sort');
+        params.delete('order');
     }
 
     // Reset pagination when sorting changes
@@ -143,80 +161,126 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
     setSearchParams(params);
   }
 
+
   // Fetch search results whenever the search or filters change
   useEffect(() => {
-    // Don't make an API request if the search query is empty
-    if (!query.trim()) {
-      return;
-    }
+    // Create an AbortController to cancel outdated requests
+    const controller = new AbortController();
 
-    setLoading(true);
+    // Function to fetch the appropriate search results
+    async function fetchSearchResults() {
 
-    // Build the API request URL
-    const params = new URLSearchParams({
-      q: query,
-      page: String(currentPage),
-    });
+      // Clear existing results if the search query is empty
+      if (!query.trim()) {
+        setUsers([]);
+        setClonvixUsers([]);
+        setTotalUsers(0);
+        setLoading(false);
+        return;
+      }
 
-    // Add the selected filters to the API request
-    if (language) params.set('lang', language);
-    if (type) params.set('type', type);
-    if (sort) params.set('sort', sort);
-    if (order) params.set('order', order);
+      setLoading(true);
+      setError('');
 
-    // Make the API request to the backend search endpoint
-    fetch(`/api/github/search/?${params.toString()}`)
+      // Build the API request parameters
+      const params = new URLSearchParams({
+        q: query,
+        page: String(currentPage),
+      });
 
-      .then((response) => {
+      // Add the selected filters to the API request
+      if (language) params.set('lang', language);
+      if (type) params.set('type', type);
+      if (sort) params.set('sort', sort);
+      if (order) params.set('order', order);
+
+      // Select the appropriate search endpoint based on the account type
+      const searchUrl = type === 'users' && account === 'clonvix'
+        ? `/api/accounts/search/?${params.toString()}`
+        : `/api/github/search/?${params.toString()}`;
+
+      try {
+        // Fetch the search results from the selected endpoint
+        const response = await fetch(searchUrl, { signal: controller.signal });
+
         if (!response.ok) throw new Error('Search failed');
-        return response.json();
-      })
-      
-      .then((data) => {
-        setError('');
 
-        if (type === 'users') {
+        const data = await response.json();
 
-          // Fetch full profile details for each user
-         return Promise.all(
-            data.items.map((user: GithubUser) =>
-              fetch(`/api/github/users/${user.login}/`)
-                .then((response) => {
-                  if (!response.ok) return null;
-                  return response.json();
-                })
-                .catch(() => null)
-            )
-          ).then((profiles) => {
-            setUsers(profiles.filter(profile => profile !== null));
-            setTotalUsers(data.total_count);
-          });
+        if (type === 'users' && account === 'clonvix') {
+
+          // Store Clonvix member search results
+          setClonvixUsers(data.items);
+          setUsers([]);
+          setTotalUsers(data.total_count);
+
+        } else if (type === 'users') {
+
+          // Fetch full GitHub profile details for each search result
+          const profiles = await Promise.all(
+            data.items.map(async (user: GithubUser) => {
+              try {
+                const response = await fetch(`/api/github/users/${user.login}/`, { signal: controller.signal });
+                if (!response.ok) return null;
+                return await response.json();
+              } catch (error) {
+                // Ignore individual profile failures but propagate aborted requests
+                if (error instanceof DOMException && error.name === 'AbortError') throw error;
+                return null;
+              }
+            })
+          );
+
+          // Store the successfully retrieved GitHub profiles
+          setUsers(profiles.filter(profile => profile !== null));
+          setClonvixUsers([]);
+          setTotalUsers(data.total_count);
+
         } else if (type === 'topics') {
+
+          // Store topic search results
           setTopics(data.items);
           setTotalTopics(data.total_count);
+
         } else {
+
+          // Store repository search results
           setRepos(data.items);
           setTotalRepos(data.total_count);
         }
-      })
-      .catch(() => {
+
+      } catch (error) {
+
+        // Ignore requests cancelled by the AbortController
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+
+        // Clear existing results and display an error message
         setRepos([]);
         setTotalRepos(0);
-
         setUsers([]);
+        setClonvixUsers([]);
         setTotalUsers(0);
-
         setTopics([]);
         setTotalTopics(0);
-
         setError('Search failed. Please try again.');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
 
-  // Run the request again when any of the search parameters changes
-  }, [query, language, type, sort, order, currentPage, setLoading]);
+      } finally {
+
+        // Stop the loading indicator if the request hasn't been cancelled
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    // Start fetching search results
+    fetchSearchResults();
+
+    // Abort any ongoing fetch requests if the component unmounts or the dependencies change
+    return () => controller.abort();
+
+  }, [query, language, type, account, sort, order, currentPage, setLoading]);
+
 
   return (
     <section className="search-results-page">
@@ -251,14 +315,23 @@ function SearchResults( {loading, setLoading}: SearchResultsProps) {
 
           {/* Display the search results */}
           <div className="flex flex-col gap-4">
-            {type === 'users' ? visibleUsers.map((user) => (
-              <UserCard key={user.id} user={user} />
-            )) : type === 'topics' ? visibleTopics.map((topic) => (
-              <TopicCard key={topic.name} topic={topic} />
-            ))
-            : visibleRepos.map((repo) => (
-              <RepoCard key={repo.id} repo={repo} />
-            ))}
+            {type === 'users' ? (
+              account === 'clonvix'
+                ? visibleClonvixUsers.map((member) => (
+                    <ClonvixUserCard key={member.id} user={member} currentUsername={user?.username} />
+                  ))
+                : visibleUsers.map((user) => (
+                    <UserCard key={user.id} user={user} />
+                  ))
+            ) : type === 'topics' ? (
+              visibleTopics.map((topic) => (
+                <TopicCard key={topic.name} topic={topic} />
+              ))
+            ) : (
+              visibleRepos.map((repo) => (
+                <RepoCard key={repo.id} repo={repo} />
+              ))
+            )}
           </div>
 
           {/* Pagination */}

@@ -7,6 +7,7 @@ import ReadmeContent from '../components/ReadmeContent'
 import Dropdown from '../components/Dropdown'
 import UserCard from '../components/UserCard'
 import Pagination from '../components/Pagination'
+import FollowButton from '../components/FollowButton'
 import { timeAgo } from '../utils/timeAgo'
 import { formatCount } from '../utils/formatCount'
 import { socialIcons } from '../utils/socialIcons'
@@ -283,6 +284,12 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                         <p className="profile-bio">{profile.bio}</p>
                     )}
 
+                    <FollowButton
+                        username={profile.login}
+                        initialFollowing={profile.is_following}
+                        accountType="github"
+                    />
+
                     {profile.followers !== undefined && (
                         <div className="profile-connections mb-2">
                             <UsersRound size={18} />
@@ -349,17 +356,23 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                     {tab === 'followers' || tab === 'following' ? (
                         <section className="profile-users">
                             <div className="profile-users-header">
-                            <UsersRound size={18} />
-                            <h2>{tab === 'followers' ? 'Followers' : 'Following'}</h2>
-                            <a href={`/${username}`} className="profile-users-back">
-                                Back to profile
-                            </a>
+                                <UsersRound size={18} />
+                                <h2>{tab === 'followers' ? 'Followers' : 'Following'}</h2>
+                                <a href={`/${username}`} className="profile-users-back">
+                                    Back to profile
+                                </a>
                             </div>
-                            <div className="profile-users-grid">
-                                {users.map((user) => (
-                                    <UserCard key={user.login} user={user} />
-                                ))}
-                            </div>
+                            {users.length === 0 ? (
+                                <div className="page-status">
+                                    {tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
+                                </div>
+                            ) : (
+                                <div className="profile-users-grid">
+                                    {users.map((user) => (
+                                        <UserCard key={user.login} user={user} />
+                                    ))}
+                                </div>
+                            )}
                             <Pagination
                                 currentPage={currentPage}
                                 totalPages={totalPages}
@@ -373,7 +386,7 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                                     <div className="profile-readme-header">
                                         {profile.login}
                                         <span className="profile-readme-filename-separator">/</span>
-                                        README
+                                            README
                                         <span className="profile-readme-filename">.md</span>
                                     </div>
 
@@ -416,7 +429,7 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                                         <article className="repo-card profile-repo-card" key={repo.id}>
                                             <div className="repo-card-header profile-repo-card-header">
                                                 <Link to={`/${username}/${repo.name}`}>
-                                                {repo.name}
+                                                    {repo.name}
                                                 </Link>
                                                 <span className="repo-visibility">{repo.visibility}</span>
                                             </div>
@@ -434,21 +447,21 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                                             </div>
 
                                             <div className="repo-card-footer">
-                                                <span className="flex items-center gap-2">
-                                                {repo.language && (
-                                                    <span
-                                                    className={`language-dot language-${repo.language}`} />
-                                                )}
-                                                {repo.language ?? ''}
+                                                    <span className="flex items-center gap-2">
+                                                    {repo.language && (
+                                                        <span
+                                                        className={`language-dot language-${repo.language}`} />
+                                                    )}
+                                                    {repo.language ?? ''}
                                                 </span>
                                                 {repo.stargazers_count > 0 && (
                                                     <span className="flex items-center gap-1">
-                                                    <Star size={16} />{formatCount(repo.stargazers_count)}
+                                                        <Star size={16} />{formatCount(repo.stargazers_count)}
                                                     </span>
                                                 )}
                                                 {repo.forks_count > 0 && (
                                                     <span className="flex items-center gap-1">
-                                                    <GitFork size={16} />{formatCount(repo.forks_count)}
+                                                        <GitFork size={16} />{formatCount(repo.forks_count)}
                                                     </span>
                                                 )}
                                                 <span className="repo-card-updated">Updated {timeAgo(repo.pushed_at)}</span>

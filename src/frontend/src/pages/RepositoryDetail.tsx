@@ -11,6 +11,7 @@ import RepoSidebar from '../components/RepoSidebar'
 import FileTreeRow from '../components/FileTreeRow'
 import ReadmeContent from '../components/ReadmeContent'
 import GithubIcon from '../components/GithubIcon'
+import SaveButton from '../components/SaveButton'
 import { timeAgo } from '../utils/timeAgo'
 import { formatCount } from '../utils/formatCount'
 
@@ -355,6 +356,24 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                         <GithubIcon size={30} />
                         </a>
 
+                        <SaveButton repository={{
+                            id: repository.id,
+                            full_name: repository.full_name,
+                            name: repository.name,
+                            owner_login: repository.owner.login,
+                            description: repository.description,
+                            html_url: repository.html_url,
+                            stargazers_count: repository.stargazers_count,
+                            forks_count: repository.forks_count,
+                            language: repository.language,
+                            pushed_at: repository.pushed_at,
+                            topics: repository.topics,
+                            owner: {
+                                login: repository.owner.login,
+                                avatar_url: repository.owner.avatar_url
+                            }
+                        }} />
+
                     </div>
                     
                     <div className="repository-header-stats">
@@ -368,7 +387,7 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                         Issues
                         <CircleDot size={16} />
                         <span className="repository-issues-count">
-                            {repository.open_issues_count}
+                            {formatCount(repository.open_issues_count)}
                         </span>
                         </a>
 
@@ -376,7 +395,7 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                             Watchers
                             <Eye size={16} />
                             <span className="repository-watchers-count">
-                                {repository.watchers_count}
+                                {formatCount(repository.watchers_count)}
                             </span>
                         </span>
 
@@ -384,7 +403,7 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                             Forks
                             <GitFork size={16} />
                             <span className="repository-fork-count">
-                                {repository.forks_count}
+                                {formatCount(repository.forks_count)}
                             </span>
                         </span>
 
@@ -392,7 +411,7 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                             Stars
                             <Star size={16} />
                             <span className="repository-star-count">
-                                {repository.stargazers_count}
+                                {formatCount(repository.stargazers_count)}
                             </span>
                         </span>
 

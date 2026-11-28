@@ -10,6 +10,7 @@ export interface GithubUser {
   location: string | null;
   followers: number;
   following: number;
+  is_following: boolean;
   twitter_username: string | null;
   blog: string | null;
   social_links: GithubSocialLink[];
@@ -26,6 +27,7 @@ export interface GithubOrganization {
   html_url: string;
   location: string | null;
   followers: number;
+  is_following: boolean;
   blog: string | null;
   twitter_username: string | null;
   social_links: GithubSocialLink[];

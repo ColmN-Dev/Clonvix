@@ -24,6 +24,9 @@ function TopicDetail({ loading, setLoading }: TopicDetailProps) {
     const [repos, setRepos] = useState<Repo[]>([])
     const [totalRepos, setTotalRepos] = useState(0)
 
+    // Store saved repositories to determine if a repo is already saved
+    const [savedRepositories, setSavedRepositories] = useState<Repo[]>([])
+
     // Format the topic page heading for display
     const formattedTopic = topic ? topic.charAt(0).toUpperCase() + topic.slice(1) : ''
 
@@ -94,6 +97,25 @@ function TopicDetail({ loading, setLoading }: TopicDetailProps) {
         }
     }, [topic, currentPage, hasTopic, setLoading])
 
+    useEffect(() => {
+        async function fetchSavedRepositories() {
+            try {
+                const response = await fetch('/api/accounts/saved-repositories/', {
+                    credentials: 'include'
+                })
+
+                if (!response.ok) return
+
+                const data = await response.json()
+                setSavedRepositories(data)
+            } catch (error) {
+                console.error('Could not fetch saved repositories:', error)
+            }
+        }
+
+        fetchSavedRepositories()
+    }, [])
+
     return (
         <section className="search-results-page">
             <main className="search-results-content topic-detail-content mt-1">
@@ -113,7 +135,12 @@ function TopicDetail({ loading, setLoading }: TopicDetailProps) {
 
                 <div className="flex flex-col gap-4">
                 {repos.map((repo) => (
-                    <RepoCard key={repo.id} repo={repo} />
+                    <RepoCard
+                        key={repo.id}
+                        repo={repo}
+                        initialSaved={savedRepositories.some(saved => saved.id === repo.id)}
+                        onUnsave={(id) => setSavedRepositories(prev => prev.filter(repo => repo.id !== id))}
+                    />
                 ))}
                 </div>
 

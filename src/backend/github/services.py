@@ -481,6 +481,8 @@ def get_trending_repositories(date_range="daily"):
                 "html_url": current.html_url,
                 "forks_count": current.forks_count,
                 "language": current.language,
+                "owner_avatar_url": current.owner_avatar_url,
+                "pushed_at": current.pushed_at,
             })
             
     # Sort the repositories by star growth in descending order

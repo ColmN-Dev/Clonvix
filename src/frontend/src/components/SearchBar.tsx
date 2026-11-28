@@ -11,16 +11,27 @@ function SearchBar({ searchType }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // Default type: repositories, if not specified in the URL
+
+  // Get the selected search type and account from the URL parameters or use defaults
   const type = searchType ?? searchParams.get('type') ?? 'repositories';
+  const account = searchParams.get('account') ?? 'github';
 
   // Search form submission
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     const trimmed = query.trim();
     if (!trimmed) return;
-    // Navigate to the search results page with the query and the selected type
-    navigate(`/search?q=${encodeURIComponent(trimmed)}&type=${type}`);
+
+    // Construct the search parameters for the URL
+    const params = new URLSearchParams({ q: trimmed, type });
+
+    // Add the account parameter if the search is for users
+    if (type === 'users') {
+      params.set('account', account);
+    }
+    // Navigate to the search results page with the query parameters
+    navigate(`/search?${params.toString()}`);
   };
 
   return (

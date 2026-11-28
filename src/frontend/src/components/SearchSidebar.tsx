@@ -10,6 +10,7 @@ function SearchSidebar() {
     const [searchParams, setSearchParams] = useSearchParams();
     const selectedType = searchParams.get('type') ?? 'repositories';
     const selectedLanguage = searchParams.get('lang') ?? '';
+    const account = searchParams.get('account') === 'clonvix' ? 'clonvix' : 'github';
 
     // Function to handle category filter
     function handleCategoryChange(category: string) {
@@ -22,6 +23,10 @@ function SearchSidebar() {
 
         if (category === 'topics' || category === 'users') {
             params.delete('lang');
+        }
+
+        if (category !== 'users') {
+            params.delete('account');
         }
 
         setSearchParams(params);
@@ -39,6 +44,18 @@ function SearchSidebar() {
 
         params.delete('page');
         setSearchParams(params);
+    }
+
+    // Function to handle account filters
+    function handleAccountChange(type: 'github' | 'clonvix') {
+      const params = new URLSearchParams(searchParams);
+
+      params.set('account', type);
+      params.delete('page');
+      params.delete('sort');
+      params.delete('order');
+
+      setSearchParams(params);
     }
 
     return (
@@ -134,17 +151,18 @@ function SearchSidebar() {
         {selectedType === 'users' && (
           <div className="user-type-filters">
             <h3>User type</h3>
-              <div className="user-type-list">
-                <button className="user-type-option active" type="button">
-                    <GithubIcon size={30} />
-                    <span>GitHub</span>
-                    <Check size={16} className="search-user-check" />
-                </button>
-                <button className="user-type-option clonvix-user-type-option" type="button">
-                    <img src={logo} alt="Clonvix logo" className="clonvix-logo" />
-                    <span>Clonvix</span>
-                </button>
-              </div>
+            <div className="user-type-list">
+              <button className={`user-type-option ${account === 'github' ? 'active' : ''}`} type="button" onClick={() => handleAccountChange('github')}>
+                <GithubIcon size={30} />
+                <span>GitHub</span>
+                {account === 'github' && <Check size={16} className="search-user-check" />}
+              </button>
+              <button className={`user-type-option clonvix-user-type-option ${account === 'clonvix' ? 'active' : ''}`} type="button" onClick={() => handleAccountChange('clonvix')}>
+                <img src={logo} alt="Clonvix logo" className="clonvix-logo" />
+                <span>Clonvix</span>
+                {account === 'clonvix' && <Check size={16} className="search-user-check" />}
+              </button>
+            </div>
           </div>
         )}
       </aside>

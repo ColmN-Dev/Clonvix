@@ -16,6 +16,7 @@ class Command(BaseCommand):
         
         # Track the number of new snapshots created
         collected = 0
+        updated = 0
 
         # Loop through the first 5 pages of trending repositories
         for page in range(1, 6):  
@@ -43,16 +44,20 @@ class Command(BaseCommand):
                         "html_url": repo.get("html_url"),
                         "forks_count": repo.get("forks_count", 0),
                         "language": repo.get("language"),
+                        "owner_avatar_url": repo.get("owner", {}).get("avatar_url"),
+                        "pushed_at": repo.get("pushed_at"),
                     }
                 )
 
                 # Only count snapshots that were newly created
                 if created:
                     collected += 1
+                else:
+                    updated += 1
 
         # Display the collection results in the terminal
         self.stdout.write(
             self.style.SUCCESS(
-                f"Successfully collected {collected} repository snapshots for {today}."
+                f"Successfully collected {collected} repository snapshots and updated {updated} existing snapshots for {today}."
             )
         )

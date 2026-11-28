@@ -1,4 +1,5 @@
 export interface Repository {
+  id: number
   name: string
   full_name: string
   description: string | null
@@ -12,9 +13,11 @@ export interface Repository {
   default_branch: string
   archived: boolean
   visibility: string
+  language: string | null
+  pushed_at: string | null
   owner: {
-    login: string
-    avatar_url: string
-    html_url: string
+      login: string
+      avatar_url: string
+      html_url: string
   }
 }

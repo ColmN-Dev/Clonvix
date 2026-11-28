@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST, require_GET, require_http_methods
 from django.views.decorators.csrf import ensure_csrf_cookie
-from .models import Profile, UsernameChangeLog
+from .models import Profile, UsernameChangeLog, ClonvixFollow, GitHubFollow, SavedRepository
 from .serializers import ProfileSerializer
 from django.http.multipartparser import MultiPartParser
 from django.contrib.auth import update_session_auth_hash
@@ -20,8 +20,17 @@ import cloudinary.uploader
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.shortcuts import get_object_or_404
+from .serializers import ProfileSerializer, PublicMemberSerializer
+from django.db.models import Q
+from django.core.paginator import Paginator
+import requests
+from github.services import cached_github_profile
 
 User = get_user_model()
+
+# Define the page size for pagination in member connections view
+PAGE_SIZE = 20
 
 @ensure_csrf_cookie
 def csrf_token_view(request):
@@ -455,3 +464,272 @@ def delete_account_view(request):
             pass
     
     return JsonResponse({'message': 'Account deleted successfully.'})
+
+
+
+# =====================================
+# Public Member Views
+# =====================================
+
+@require_GET
+def search_members_view(request):
+    """View to search for Clonvix members."""
+    query = request.GET.get('q', '').strip()
+    page = request.GET.get('page', 1)
+    sort = request.GET.get('sort', '')
+    order = request.GET.get('order', 'desc')
+
+    if not query:
+        return JsonResponse({'total_count': 0, 'items': []})
+
+    members = User.objects.filter(is_active=True).filter(Q(username__icontains=query) | Q(profile__display_name__icontains=query)).select_related('profile')
+    
+    # Sort members based on their join date if requested
+    if sort == 'joined':
+        members = members.order_by('date_joined' if order == 'asc' else '-date_joined')
+    else:
+        members = members.order_by('username')
+    
+    paginator = Paginator(members, 10)
+    page_obj = paginator.get_page(page)
+    serializer = PublicMemberSerializer(page_obj.object_list, many=True, context={'request': request})
+
+    return JsonResponse({
+        'total_count': paginator.count,
+        'items': serializer.data
+    })
+
+@require_GET
+def public_member_view(request, username):
+    """Retrieve public profile information for a specific Clonvix member by username."""
+    user = get_object_or_404(User.objects.select_related('profile'), username__iexact=username, is_active=True)
+
+    serializer = PublicMemberSerializer(user, context={'request': request})
+
+    return JsonResponse(serializer.data)
+
+@require_http_methods(['POST', 'DELETE'])
+def follow_view(request, username):
+    """View to follow or unfollow a Clonvix member."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required.'}, status=401)
+
+    try:
+        target = User.objects.get(username__iexact=username, is_active=True)
+    except User.DoesNotExist:
+        return JsonResponse({'error': 'User not found.'}, status=404)
+
+    if target == request.user:
+        return JsonResponse({'error': 'You cannot follow yourself.'}, status=400)
+
+    if request.method == 'POST':
+        _, created = ClonvixFollow.objects.get_or_create(follower=request.user, following=target)
+        following = True
+        status = 201 if created else 200
+    else:
+        ClonvixFollow.objects.filter(follower=request.user, following=target).delete()
+        following = False
+        status = 200
+
+    return JsonResponse(
+        {'following': following, 'followers_count': target.follower_set.filter(follower__is_active=True).count()},
+        status=status,
+    )
+
+@require_http_methods(['POST', 'DELETE'])
+def github_follow_view(request, username):
+    """View to follow or unfollow a GitHub developer."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'Authentication required.'}, status=401)
+
+    if request.method == 'POST':
+        _, created = GitHubFollow.objects.get_or_create(follower=request.user, github_username=username)
+        following = True
+        status = 201 if created else 200
+    else:
+        GitHubFollow.objects.filter(follower=request.user, github_username__iexact=username).delete()
+        following = False
+        status = 200
+
+    return JsonResponse({'following': following}, status=status)
+
+
+@require_GET
+def member_connections_view(request, username, relationship):
+    """View to handle requests for a Clonvix member's followers or following."""
+    member = get_object_or_404(User, username__iexact=username, is_active=True)
+
+    # Ensure valid pagination parameters
+    try:
+        page = int(request.GET.get("page", 1))
+        if page < 1:
+            page = 1
+    except (ValueError, TypeError):
+        page = 1
+
+    # Account type for following only
+    account = request.GET.get("account", "clonvix")
+
+    if relationship not in ('followers', 'following'):
+        return JsonResponse({'error': 'Invalid relationship.'}, status=400)
+
+    if relationship == "following" and account == "github":
+        queryset = GitHubFollow.objects.filter(follower=member).order_by("-created_at", "-id")
+        total_count = queryset.count()
+        rows = queryset[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+
+        data = []
+        for row in rows:
+            try:
+                profile = cached_github_profile(row.github_username)
+                profile["is_following"] = GitHubFollow.objects.filter(follower=request.user, github_username__iexact=row.github_username).exists()
+                data.append(profile)
+            except requests.RequestException:
+                continue
+
+        return JsonResponse({'total_count': total_count, 'items': data})
+
+    if relationship == "following":
+        queryset = ClonvixFollow.objects.filter(
+            follower=member,
+            following__is_active=True
+        ).select_related("following__profile").order_by("-created_at", "-id")
+        total_count = queryset.count()
+        rows = queryset[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+        users = [row.following for row in rows]
+    else:
+        queryset = ClonvixFollow.objects.filter(
+            following=member,
+            follower__is_active=True
+        ).select_related("follower__profile").order_by("-created_at", "-id")
+        total_count = queryset.count()
+        rows = queryset[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+        users = [row.follower for row in rows]
+
+    serializer = PublicMemberSerializer(users, many=True, context={"request": request})
+
+    return JsonResponse({
+        'total_count': total_count,
+        'items': serializer.data
+    })
+    
+    
+# =====================================
+# Saved Repositories Views
+# =====================================
+
+@require_http_methods(["POST", "DELETE"])
+def saved_repository_view(request, github_id):
+    """Save or remove a GitHub repository from a user's library."""
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required."}, status=401)
+
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"error": "Invalid request data."}, status=400)
+
+        required_fields = ["name", "full_name", "html_url"]
+
+        if any(not data.get(field) for field in required_fields) or not isinstance(data.get("owner"), dict):
+            return JsonResponse({"error": "Missing repository information."}, status=400)
+
+        owner = data["owner"]
+
+        if not owner.get("login"):
+            return JsonResponse({"error": "Missing repository owner."}, status=400)
+
+        repository, created = SavedRepository.objects.get_or_create(
+            user=request.user,
+            github_id=github_id,
+            defaults={
+                "owner_login": owner["login"],
+                "name": data["name"],
+                "full_name": data["full_name"],
+                "description": data.get("description"),
+                "html_url": data["html_url"],
+                "stargazers_count": data.get("stargazers_count", 0),
+                "forks_count": data.get("forks_count", 0),
+                "language": data.get("language"),
+                "pushed_at": data.get("pushed_at"),
+                "topics": data.get("topics", []),
+                "owner_avatar_url": data["owner"].get("avatar_url"),
+            }
+        )
+
+        return JsonResponse({
+            "saved": True,
+            "created": created,
+        }, status=201 if created else 200)
+
+    deleted, _ = SavedRepository.objects.filter(user=request.user, github_id=github_id).delete()
+
+    return JsonResponse({
+        "saved": False,
+        "deleted": deleted > 0,
+    })
+
+@require_GET
+def saved_repositories_view(request):
+    """Retrieve the authenticated user's saved repositories."""
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required."}, status=401)
+
+    repositories = SavedRepository.objects.filter(user=request.user)
+
+    data = [
+        {
+            "id": repo.github_id,
+            "full_name": repo.full_name,
+            "name": repo.name,
+            "owner_login": repo.owner_login,
+            "description": repo.description,
+            "html_url": repo.html_url,
+            "stargazers_count": repo.stargazers_count,
+            "forks_count": repo.forks_count,
+            "language": repo.language,
+            "pushed_at": repo.pushed_at.isoformat() if repo.pushed_at else None,
+            "topics": repo.topics,
+            "owner": {
+                "login": repo.owner_login,
+                "avatar_url": repo.owner_avatar_url,
+            },
+        }
+        for repo in repositories
+    ]
+
+    return JsonResponse(data, safe=False)
+
+@require_GET
+def member_saved_repositories_view(request, username):
+    """Retrieve a Clonvix member's public saved repositories."""
+
+    member = get_object_or_404(User, username__iexact=username)
+
+    repositories = SavedRepository.objects.filter(user=member)
+
+    data = [
+        {
+            "id": repo.github_id,
+            "full_name": repo.full_name,
+            "name": repo.name,
+            "owner_login": repo.owner_login,
+            "description": repo.description,
+            "html_url": repo.html_url,
+            "stargazers_count": repo.stargazers_count,
+            "forks_count": repo.forks_count,
+            "language": repo.language,
+            "pushed_at": repo.pushed_at.isoformat() if repo.pushed_at else None,
+            "topics": repo.topics,
+            "owner": {
+                "login": repo.owner_login,
+                "avatar_url": repo.owner_avatar_url,
+            },
+        }
+        for repo in repositories
+    ]
+
+    return JsonResponse(data, safe=False)

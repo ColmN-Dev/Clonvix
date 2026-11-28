@@ -3,6 +3,7 @@ import { useSearchParams, useLocation, useNavigate } from 'react-router'
 import SearchBar from '../components/SearchBar'
 import TrendingCard, { type TrendingRepo } from '../components/TrendingCard'
 import Dropdown from '../components/Dropdown'
+import type { SaveRepositoryData } from '../components/SaveButton'
 
 type HomePageProps = {
   setLoading: (loading: boolean) => void;
@@ -20,6 +21,9 @@ function Home({ setLoading, setUser }: HomePageProps) {
 
   // Trending repositories state
   const [trendingRepos, setTrendingRepos] = useState<TrendingRepo[]>([])
+
+  // Saved repositories state
+  const [savedRepositories, setSavedRepositories] = useState<SaveRepositoryData[]>([])
 
   // Date range state from URL search parameters
   const [searchParams, setSearchParams] = useSearchParams()
@@ -91,6 +95,27 @@ function Home({ setLoading, setUser }: HomePageProps) {
 
   }, [dateRange, setLoading]);
 
+  // Fetch the user's saved repositories
+  useEffect(() => {
+      const fetchSavedRepositories = async () => {
+          try {
+              const response = await fetch('/api/accounts/saved-repositories/', {
+                  credentials: 'include'
+              })
+
+              if (!response.ok) return
+
+              const data: SaveRepositoryData[] = await response.json()
+              setSavedRepositories(data)
+
+          } catch (error) {
+              console.error('Error fetching saved repositories:', error)
+          }
+      }
+
+      fetchSavedRepositories()
+  }, [])
+
   return (
 
     <main>
@@ -135,6 +160,7 @@ function Home({ setLoading, setUser }: HomePageProps) {
                 key={repo.github_id}
                 repo={repo}
                 dateRange={dateRange}
+                initialSaved={savedRepositories.some(saved => saved.id === repo.github_id)}
               />
             ))}
           </div>

@@ -9,6 +9,8 @@ class RepositorySnapshot(models.Model):
     html_url = models.URLField(null=True, blank=True)
     forks_count = models.PositiveIntegerField(default=0)
     language = models.CharField(max_length=100, null=True, blank=True)
+    owner_avatar_url = models.URLField(max_length=500, null=True, blank=True)
+    pushed_at = models.DateTimeField(null=True, blank=True)
     
     class Meta:
             constraints = [

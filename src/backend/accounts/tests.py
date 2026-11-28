@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.contrib.auth import get_user_model
 from unittest.mock import patch
 from django.core import signing
-from accounts.models import Profile
+from accounts.models import Profile, ClonvixFollow, SavedRepository
 import cloudinary
 from PIL import Image
 from io import BytesIO
@@ -312,3 +312,147 @@ class AccountDeletionTests(TestCase):
         self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
         self.assertFalse(Profile.objects.filter(pk=self.profile.pk).exists())
         self.assertNotIn('_auth_user_id', self.client.session)
+        
+
+class ClonvixFollowTests(TestCase):
+
+    def setUp(self):
+        self.follower = User.objects.create_user(
+            email='follower@example.com',
+            username='follower',
+            password='StrongPass123!'
+        )
+        self.target = User.objects.create_user(
+            email='target@example.com',
+            username='target',
+            password='StrongPass123!'
+        )
+        self.client.force_login(self.follower)
+
+    def test_follow_member_success(self):
+        response = self.client.post(
+            reverse('follow', kwargs={'username': 'target'})
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()['following'])
+        self.assertEqual(response.json()['followers_count'], 1)
+        self.assertTrue(
+            ClonvixFollow.objects.filter(
+                follower=self.follower,
+                following=self.target
+            ).exists()
+        )
+
+    def test_unfollow_member_success(self):
+        ClonvixFollow.objects.create(
+            follower=self.follower,
+            following=self.target
+        )
+
+        response = self.client.delete(
+            reverse('follow', kwargs={'username': 'target'})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()['following'])
+        self.assertFalse(
+            ClonvixFollow.objects.filter(
+                follower=self.follower,
+                following=self.target
+            ).exists()
+        )
+
+    def test_cannot_follow_self(self):
+        response = self.client.post(
+            reverse('follow', kwargs={'username': 'follower'})
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()['error'],
+            'You cannot follow yourself.'
+        )
+        self.assertEqual(ClonvixFollow.objects.count(), 0)
+
+
+class SavedRepositoryTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='test@example.com',
+            username='testuser',
+            password='StrongPass123!'
+        )
+        self.client.force_login(self.user)
+
+        self.repository_data = {
+            'name': 'Clonvix',
+            'full_name': 'testuser/Clonvix',
+            'html_url': 'https://github.com/testuser/Clonvix',
+            'description': 'A test repository',
+            'stargazers_count': 100,
+            'forks_count': 20,
+            'language': 'Python',
+            'pushed_at': '2026-11-28T12:00:00Z',
+            'topics': ['django', 'react'],
+            'owner': {
+                'login': 'testuser',
+                'avatar_url': 'https://example.com/avatar.png'
+            }
+        }
+
+    def test_save_and_retrieve_repository(self):
+        response = self.client.post(
+            reverse('saved_repository', kwargs={'github_id': 123}),
+            json.dumps(self.repository_data),
+            content_type='application/json'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()['saved'])
+
+        response = self.client.get(reverse('saved_repositories'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
+        self.assertEqual(response.json()[0]['id'], 123)
+        self.assertEqual(response.json()[0]['owner']['avatar_url'], 'https://example.com/avatar.png')
+
+    def test_unsave_repository(self):
+        SavedRepository.objects.create(
+            user=self.user,
+            github_id=123,
+            name='Clonvix',
+            owner_login='testuser',
+            full_name='testuser/Clonvix',
+            html_url='https://github.com/testuser/Clonvix'
+        )
+
+        response = self.client.delete(
+            reverse('saved_repository', kwargs={'github_id': 123})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()['saved'])
+        self.assertFalse(SavedRepository.objects.filter(user=self.user, github_id=123).exists())
+
+    def test_public_member_saved_repositories(self):
+        SavedRepository.objects.create(
+            user=self.user,
+            github_id=123,
+            name='Clonvix',
+            owner_login='testuser',
+            full_name='testuser/Clonvix',
+            html_url='https://github.com/testuser/Clonvix'
+        )
+
+        self.client.logout()
+
+        response = self.client.get(
+            reverse('member_saved_repositories', kwargs={'username': 'testuser'})
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
+        self.assertEqual(response.json()[0]['full_name'], 'testuser/Clonvix')
