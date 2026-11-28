@@ -1,4 +1,5 @@
 import json
+import os
 from django.contrib.auth import get_user_model, authenticate, login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.password_validation import validate_password
@@ -733,3 +734,51 @@ def member_saved_repositories_view(request, username):
     ]
 
     return JsonResponse(data, safe=False)
+
+
+# =====================================
+# Contact Form View
+# =====================================
+
+@require_POST
+def contact(request):
+    try:
+        data = json.loads(request.body)
+
+        name = data.get('name', '').strip()
+        email = data.get('email', '').strip()
+        message = data.get('message', '').strip()
+
+        if not name or not email or not message:
+            return JsonResponse({'error': 'All fields are required.'}, status=400)
+
+        if len(name) > 100 or len(email) > 254 or len(message) > 5000:
+            return JsonResponse({'error': 'Input exceeds the allowed length.'}, status=400)
+
+        validate_email(email)
+
+        html_content = f"""
+            <h2>New Clonvix Contact Message</h2>
+            <p><strong>Name:</strong> {escape(name)}</p>
+            <p><strong>Email:</strong> {escape(email)}</p>
+            <p><strong>Message:</strong></p>
+            <p>{escape(message).replace('\n', '<br>')}</p>
+        """
+
+        send_email(
+            to_email=os.getenv('CONTACT_EMAIL'),
+            subject=f'Clonvix Contact: {name}',
+            html_content=html_content,
+            reply_to=email
+        )
+
+        return JsonResponse({'message': 'Your message has been sent successfully.'})
+
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid request data.'}, status=400)
+
+    except ValidationError:
+        return JsonResponse({'error': 'Please provide a valid email address.'}, status=400)
+
+    except Exception:
+        return JsonResponse({'error': 'Unable to send your message. Please try again later.'}, status=500)

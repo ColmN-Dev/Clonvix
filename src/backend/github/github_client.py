@@ -1,3 +1,4 @@
+from django.http import Http404
 import requests
 from django.conf import settings
 import base64
@@ -96,6 +97,9 @@ def github_repository_response(endpoint, params=None):
         params=params,
         timeout=10,
     )
+    
+    if response.status_code == 404:
+        raise Http404("GitHub resource not found")
     
     response.raise_for_status()
     return response
@@ -225,6 +229,10 @@ def get_github_profile(username):
         headers=headers,
         timeout=10,
     )
+
+    if response.status_code == 404:
+        raise Http404("GitHub profile not found")
+
     response.raise_for_status()
     return response.json()
 

@@ -11,6 +11,8 @@ import FollowButton from '../components/FollowButton'
 import { timeAgo } from '../utils/timeAgo'
 import { formatCount } from '../utils/formatCount'
 import { socialIcons } from '../utils/socialIcons'
+import NotFound from './NotFound'
+import ServerError from './ServerError'
 
 interface GithubProfileRepo {
     id: number
@@ -59,6 +61,8 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
     const [repos, setRepos] = useState<GithubProfileRepo[]>([])
     const [error, setError] = useState('')
     const [users, setUsers] = useState<GithubUser[]>([])
+    const [notFound, setNotFound] = useState(false)
+    const [serverError, setServerError] = useState(false)
     const [searchParams, setSearchParams] = useSearchParams()
     const tab = searchParams.get('tab')
     const currentPage = Number(searchParams.get('page') || 1)
@@ -135,6 +139,16 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
                     `/api/github/users/${username}/`,
                     { signal: controller.signal }
                 )
+
+                if (response.status >= 500) {
+                    setServerError(true)
+                    return
+                }
+
+                if (response.status === 404) {
+                    setNotFound(true)
+                    return
+                }
 
                 if (!response.ok) {
                     throw new Error('Failed to fetch GitHub profile')
@@ -250,6 +264,14 @@ function GitHubProfileContent({ username, setLoading }: GitHubProfileContentProp
         return () => controller.abort()
 
     }, [username, tab, currentPage, setLoading])
+
+    if (serverError) {
+        return <ServerError />
+    }
+
+    if (notFound) {
+        return <NotFound />
+    }
 
     if (error) {
         return (

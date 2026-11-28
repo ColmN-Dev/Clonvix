@@ -14,6 +14,8 @@ import GithubIcon from '../components/GithubIcon'
 import SaveButton from '../components/SaveButton'
 import { timeAgo } from '../utils/timeAgo'
 import { formatCount } from '../utils/formatCount'
+import NotFound from './NotFound'
+import ServerError from './ServerError'
 
 // Define the props for the RepositoryDetail component
 interface RepositoryDetailProps {
@@ -55,6 +57,8 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
     const [totalTags, setTotalTags] = useState<number | null>(null)
     const [latestCommit, setLatestCommit] = useState<LatestCommit | null>(null)
     const [error, setError] = useState('')  
+    const [notFound, setNotFound] = useState(false)
+    const [serverError, setServerError] = useState(false)
 
     // Sort contents to display directories before files
     const sortedContents = [...contents].sort((a, b) =>
@@ -84,6 +88,16 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
                 `/api/github/repository/${owner}/${repo}/`,
                 {signal: controller.signal}
             )
+
+            if (response.status >= 500) {
+                setServerError(true)
+                return
+            }
+
+            if (response.status === 404) {
+                setNotFound(true)
+                return
+            }
 
             if (!response.ok) {
                 throw new Error('Failed to fetch repository')
@@ -303,6 +317,14 @@ function RepositoryDetailContent({owner, repo, setLoading}: RepositoryDetailCont
         }
 
     }, [owner, repo])
+
+    if (serverError) {
+        return <ServerError />
+    }
+
+    if (notFound) {
+        return <NotFound />
+    }
 
     if (error) {
     return <div className="error-message">{error}</div>

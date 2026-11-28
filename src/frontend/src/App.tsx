@@ -13,6 +13,7 @@ import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import VerifyEmailChange from './pages/VerifyEmailChange'
+import NotFound from './pages/NotFound'
 const Profile = lazy(() => import('./pages/Profile'))
 const EditProfile = lazy(() => import('./pages/EditProfile'))
 const AccountSettings = lazy(() => import('./pages/AccountSettings'))
@@ -75,6 +76,7 @@ function App() {
           <Route path="/:owner/:repo" element={<Suspense fallback={<LoadingState />}><RepositoryDetail setLoading={setLoading} /></Suspense>} />
           <Route path="/topics/" element={<Topics />} />
           <Route path="/topics/:topic" element={<TopicDetail loading={loading} setLoading={setLoading} />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

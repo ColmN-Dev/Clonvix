@@ -24,4 +24,5 @@ urlpatterns = [
     path("saved-repositories/", views.saved_repositories_view, name="saved_repositories"),
     path("saved-repositories/<int:github_id>/", views.saved_repository_view, name="saved_repository"),
     path("members/<str:username>/saved-repositories/", views.member_saved_repositories_view, name="member_saved_repositories"),
+    path('contact/', views.contact, name='contact'),
 ]
